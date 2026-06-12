@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luxury Future | Premium Hero Slider</title>
+    
+    <!-- Fonts: Inter for clean, modern typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:ital,wght@1,400&display=swap" rel="stylesheet">
+    
+    <!-- Swiper.js CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+
+    <style>
+        /* -----------------------------------------------------------
+           1. CORE VARIABLES & RESET
+        ----------------------------------------------------------- */
+        :root {
+            --bg-color: #050505;
+            --primary-red: #ff003c;
+            --deep-red: #c4002f;
+            --text-white: #ffffff;
+            --text-gray: #a1a1aa;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --font-main: 'Inter', sans-serif;
+            --transition-smooth: cubic-bezier(0.16, 1, 0.3, 1); /* Apple-like ease */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none; /* Hide default cursor for custom one */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            font-family: var(--font-main);
+            overflow: hidden; /* Prevent scrolling, full slider */
+            height: 100vh;
+            width: 100vw;
+        }
+
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+
+        /* -----------------------------------------------------------
+           2. CUSTOM CURSOR
+        ----------------------------------------------------------- */
+        .cursor-dot,
+        .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        .cursor-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--primary-red);
+        }
+
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(255, 0, 60, 0.5);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+
+        /* Hover state for cursor */
+        body.hovering .cursor-outline {
+            width: 60px;
+            height: 60px;
+            background-color: rgba(255, 0, 60, 0.1);
+            border-color: transparent;
+        }
+
+        /* -----------------------------------------------------------
+           3. LOADING SCREEN
+        ----------------------------------------------------------- */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            transition: transform 0.8s var(--transition-smooth);
+        }
+
+        .loader-text {
+            font-size: 1.5rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--text-white);
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+
+        .loader-bar-bg {
+            width: 200px;
+            height: 2px;
+            background: #222;
+            overflow: hidden;
+        }
+
+        .loader-bar-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--deep-red), var(--primary-red));
+            animation: loadProgress 2s ease-out forwards;
+        }
+
+        @keyframes loadProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+
+        .loader.hidden {
+            transform: translateY(-100%);
+        }
+
+        /* -----------------------------------------------------------
+           4. BACKGROUND EFFECTS & PARTICLES
+        ----------------------------------------------------------- */
+        .ambient-light {
+            position: fixed;
+            width: 60vw;
+            height: 60vw;
+            background: radial-gradient(circle, rgba(196, 0, 47, 0.15) 0%, rgba(0,0,0,0) 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: -1;
+            pointer-events: none;
+            animation: pulseLight 8s infinite alternate;
+        }
+
+        @keyframes pulseLight {
+            0% { opacity: 0.5; transform: translate(-50%, -50%) scale(0.8); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+        }
+
+        /* Grid Background Pattern */
+        .bg-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -2;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+        }
+
+        /* -----------------------------------------------------------
+           5. SWIPER SLIDER STYLES
+        ----------------------------------------------------------- */
+        .swiper {
+            width: 100%;
+            height: 100vh;
+        }
+
+        .swiper-slide {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start; /* Align content left */
+            padding: 0 10%;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Slide Specific Backgrounds (Pure CSS) */
+        .slide-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.4;
+            transition: transform 6s ease;
+        }
+
+        .swiper-slide-active .slide-bg {
+            transform: scale(1.1);
+        }
+
+        /* Different BG Styles */
+        .bg-1 { background: linear-gradient(135deg, #050505 0%, #1a0508 100%); }
+        .bg-2 { background: radial-gradient(circle at 80% 20%, #120205 0%, #050505 60%); }
+        .bg-3 { 
+            background: linear-gradient(45deg, #050505 25%, #0f0003 25%, #0f0003 50%, #050505 50%, #050505 75%, #0f0003 75%, #0f0003 100%);
+            background-size: 40px 40px;
+            opacity: 0.1;
+        }
+        .bg-4 { background: linear-gradient(to bottom, #000000, #190005); }
+        .bg-5 { background: conic-gradient(from 90deg at 50% 50%, #050505 0%, #150002 100%); }
+
+        /* Floating Shapes */
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            z-index: -1;
+        }
+        .shape-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--primary-red);
+            top: -100px;
+            right: -100px;
+            opacity: 0.2;
+        }
+        .shape-2 {
+            width: 300px;
+            height: 300px;
+            background: blue;
+            bottom: 10%;
+            right: 20%;
+            opacity: 0.1;
+            mix-blend-mode: screen;
+        }
+
+        /* -----------------------------------------------------------
+           6. SLIDE CONTENT (Glassmorphism & Typography)
+        ----------------------------------------------------------- */
+        .content-wrapper {
+            max-width: 800px;
+            z-index: 2;
+            position: relative;
+        }
+
+        .slide-number {
+            font-size: 1rem;
+            color: var(--primary-red);
+            font-weight: 600;
+            letter-spacing: 0.2em;
+            margin-bottom: 20px;
+            display: block;
+            text-transform: uppercase;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s var(--transition-smooth);
+        }
+
+        .swiper-slide-active .slide-number {
+            opacity: 1;
+            transform: translateY(0);
+            transition-delay: 0.3s;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 60px;
+            border-radius: 0; /* Sharp edges for modern feel */
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Subtle shine on glass */
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            transition: 0.5s;
+        }
+        .glass-card:hover::before {
+            left: 100%;
+        }
+
+        .slide-title {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            letter-spacing: -0.02em;
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s var(--transition-smooth);
+            background: linear-gradient(180deg, #fff, #aaa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .swiper-slide-active .slide-title {
+            opacity: 1;
+            transform: translateY(0);
+            transition-delay: 0.4s;
+        }
+
+        .slide-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-gray);
+            margin-bottom: 40px;
+            line-height: 1.6;
+            max-width: 500px;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s var(--transition-smooth);
+            font-weight: 300;
+        }
+
+        .swiper-slide-active .slide-subtitle {
+            opacity: 1;
+            transform: translateY(0);
+            transition-delay: 0.6s;
+        }
+
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 16px 32px;
+            background: transparent;
+            color: var(--text-white);
+            border: 1px solid rgba(255,255,255,0.2);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.4s var(--transition-smooth);
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .cta-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: var(--primary-red);
+            z-index: -1;
+            transition: height 0.4s var(--transition-smooth);
+        }
+
+        .cta-btn:hover {
+            border-color: var(--primary-red);
+        }
+        
+        .cta-btn:hover::after {
+            height: 100%;
+        }
+
+        .swiper-slide-active .cta-btn {
+            opacity: 1;
+            transform: translateY(0);
+            transition-delay: 0.8s;
+        }
+
+        /* -----------------------------------------------------------
+           7. NAVIGATION & UI ELEMENTS
+        ----------------------------------------------------------- */
+        .swiper-button-next,
+        .swiper-button-prev {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            right: 40px;
+        }
+
+        .swiper-button-prev {
+            left: 40px;
+            right: auto;
+        }
+
+        .swiper-button-next:hover,
+        .swiper-button-prev:hover {
+            background: var(--primary-red);
+            border-color: var(--primary-red);
+        }
+
+        .swiper-button-next::after,
+        .swiper-button-prev::after {
+            color: #fff;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        /* Progress Bar Container */
+        .slide-progress-container {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 2px;
+            background: rgba(255,255,255,0.2);
+            z-index: 10;
+        }
+
+        .slide-progress-bar {
+            height: 100%;
+            background: var(--primary-red);
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        /* Fraction */
+        .fraction {
+            position: absolute;
+            bottom: 40px;
+            right: 40px;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.6);
+            z-index: 10;
+        }
+        
+        .fraction span {
+            color: var(--primary-red);
+            font-weight: bold;
+        }
+
+        /* -----------------------------------------------------------
+           8. RESPONSIVE MEDIA QUERIES
+        ----------------------------------------------------------- */
+        @media (max-width: 768px) {
+            .swiper-slide { padding: 0 5%; }
+            .glass-card { padding: 30px; }
+            .slide-title { font-size: 2.5rem; }
+            .slide-subtitle { font-size: 1rem; }
+            .shape-1 { width: 200px; height: 200px; }
+            .cursor-dot, .cursor-outline { display: none; } /* Disable custom cursor on touch */
+            * { cursor: auto; }
+            .fraction { bottom: 80px; }
+            .swiper-button-next, .swiper-button-prev { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- Loading Screen -->
+    <div class="loader">
+        <div class="loader-text">Experience Loading</div>
+        <div class="loader-bar-bg">
+            <div class="loader-bar-fill"></div>
+        </div>
+    </div>
+
+    <!-- Ambient Background Elements -->
+    <div class="bg-grid"></div>
+    <div class="ambient-light"></div>
+
+    <!-- Main Slider -->
+    <div class="swiper mySwiper">
+        <div class="swiper-wrapper">
+            
+            <!-- Slide 1 -->
+            <div class="swiper-slide">
+                <div class="slide-bg bg-1"></div>
+                <div class="shape shape-1"></div>
+                <div class="content-wrapper">
+                    <div class="slide-number">01 / Innovation</div>
+                    <div class="glass-card">
+                        <h2 class="slide-title" data-swiper-parallax="-300" data-swiper-parallax-duration="1000">The Future Starts Here</h2>
+                        <p class="slide-subtitle" data-swiper-parallax="-200" data-swiper-parallax-duration="1200">Building intelligent digital experiences powered by creativity and innovation.</p>
+                        <a href="#" class="cta-btn interactive-hover">Explore More</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 2 -->
+            <div class="swiper-slide">
+                <div class="slide-bg bg-2"></div>
+                <div class="shape shape-2"></div>
+                <div class="content-wrapper">
+                    <div class="slide-number">02 / Design</div>
+                    <div class="glass-card">
+                        <h2 class="slide-title" data-swiper-parallax="-300" data-swiper-parallax-duration="1000">Beyond Ordinary Design</h2>
+                        <p class="slide-subtitle" data-swiper-parallax="-200" data-swiper-parallax-duration="1200">Creating interfaces that inspire, engage, and convert.</p>
+                        <a href="#" class="cta-btn interactive-hover">View Portfolio</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 3 -->
+            <div class="swiper-slide">
+                <div class="slide-bg bg-3"></div>
+                <div class="content-wrapper">
+                    <div class="slide-number">03 / Technology</div>
+                    <div class="glass-card">
+                        <h2 class="slide-title" data-swiper-parallax="-300" data-swiper-parallax-duration="1000">AI Meets Creativity</h2>
+                        <p class="slide-subtitle" data-swiper-parallax="-200" data-swiper-parallax-duration="1200">Where technology and imagination work together.</p>
+                        <a href="#" class="cta-btn interactive-hover">Discover AI</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 4 -->
+            <div class="swiper-slide">
+                <div class="slide-bg bg-4"></div>
+                <div class="content-wrapper">
+                    <div class="slide-number">04 / Solutions</div>
+                    <div class="glass-card">
+                        <h2 class="slide-title" data-swiper-parallax="-300" data-swiper-parallax-duration="1000">Premium Digital Solutions</h2>
+                        <p class="slide-subtitle" data-swiper-parallax="-200" data-swiper-parallax-duration="1200">Transforming ideas into extraordinary online experiences.</p>
+                        <a href="#" class="cta-btn interactive-hover">Our Services</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 5 -->
+            <div class="swiper-slide">
+                <div class="slide-bg bg-5"></div>
+                <div class="content-wrapper">
+                    <div class="slide-number">05 / Vision</div>
+                    <div class="glass-card">
+                        <h2 class="slide-title" data-swiper-parallax="-300" data-swiper-parallax-duration="1000">Experience The Next Generation</h2>
+                        <p class="slide-subtitle" data-swiper-parallax="-200" data-swiper-parallax-duration="1200">Designing tomorrow's digital world today.</p>
+                        <a href="#" class="cta-btn interactive-hover">Get Started</a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Navigation -->
+        <div class="swiper-button-next interactive-hover"></div>
+        <div class="swiper-button-prev interactive-hover"></div>
+
+        <!-- UI Indicators -->
+        <div class="fraction"><span class="current-index">01</span> / 05</div>
+        <div class="slide-progress-container">
+            <div class="slide-progress-bar"></div>
+        </div>
+    </div>
+
+    <!-- Scripts: jQuery & Swiper -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            
+            // 1. Loading Animation Logic
+            setTimeout(function() {
+                $('.loader').addClass('hidden');
+                initSwiper(); // Initialize slider after load
+            }, 2000); // 2 seconds simulated load
+
+            // 2. Custom Cursor Logic
+            const cursorDot = document.querySelector('.cursor-dot');
+            const cursorOutline = document.querySelector('.cursor-outline');
+
+            window.addEventListener('mousemove', (e) => {
+                const posX = e.clientX;
+                const posY = e.clientY;
+
+                // Dot follows immediately
+                cursorDot.style.left = `${posX}px`;
+                cursorDot.style.top = `${posY}px`;
+
+                // Outline follows with lag (animation)
+                cursorOutline.animate({
+                    left: `${posX}px`,
+                    top: `${posY}px`
+                }, { duration: 500, fill: "forwards" });
+            });
+
+            // Hover interactions for cursor
+            $('.interactive-hover, a, button').hover(
+                function() { $('body').addClass('hovering'); },
+                function() { $('body').removeClass('hovering'); }
+            );
+
+            // 3. Swiper Initialization
+            function initSwiper() {
+                const swiper = new Swiper(".mySwiper", {
+                    speed: 1200,
+                    parallax: true,
+                    loop: true,
+                    grabCursor: false, // We use custom cursor
+                    
+                    // Autoplay for the infinite loop feel
+                    autoplay: {
+                        delay: 6000,
+                        disableOnInteraction: false,
+                    },
+
+                    // Navigation
+                    navigation: {
+                        nextEl: ".swiper-button-next",
+                        prevEl: ".swiper-button-prev",
+                    },
+
+                    // Effect Logic (Fade with Parallax feel)
+                    effect: "creative",
+                    creativeEffect: {
+                        prev: {
+                            shadow: true,
+                            translate: ["-20%", 0, -1],
+                        },
+                        next: {
+                            translate: ["100%", 0, 0],
+                        },
+                    },
+                    
+                    on: {
+                        init: function () {
+                            updateProgress(this);
+                            updateFraction(this);
+                        },
+                        slideChangeTransitionStart: function () {
+                    // Reset animations slightly
+                    $('.slide-number, .slide-title, .slide-subtitle, .cta-btn').css({
+                        'transition': 'none',
+                        'opacity': '0',
+                        'transform': 'translateY(20px)'
+                    });
+                },
+                        slideChangeTransitionEnd: function () {
+                            updateProgress(this);
+                            updateFraction(this);
+                        },
+                        autoplayTimeLeft: function (swiper, timeLeft, percentage) {
+                            const progressBar = $('.slide-progress-bar');
+                            progressBar.width((100 - percentage) + '%');
+                        }
+                    }
+                });
+            }
+
+            // Helper: Update Fraction Number
+            function updateFraction(swiper) {
+                // Get real index because of loop
+                let index = swiper.realIndex + 1;
+                // Pad with zero if single digit
+                let formattedIndex = index < 10 ? '0' + index : index;
+                $('.current-index').text(formattedIndex);
+            }
+
+            // Helper: Reset Progress Bar on slide change manually
+            function updateProgress(swiper) {
+                $('.slide-progress-bar').width('0%');
+            }
+        });
+    </script>
+</body>
+</html>
